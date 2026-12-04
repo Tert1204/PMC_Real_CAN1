@@ -274,24 +274,14 @@ int main(void)
   /* USER CODE BEGIN SysInit */
   MX_GPIO_Init();
   HAL_Delay(1000);
-      	bool addr_Slave_0 = HAL_GPIO_ReadPin (GPIOB, GPIO_PIN_15);
-      	bool addr_Slave_1 = HAL_GPIO_ReadPin (GPIOB, GPIO_PIN_14);
-      	bool addr_Slave_2 = HAL_GPIO_ReadPin (GPIOB, GPIO_PIN_13);
-      	bool addr_Slave_3 = HAL_GPIO_ReadPin (GPIOB, GPIO_PIN_12);
-      	bool addr_Slave_4 = HAL_GPIO_ReadPin (GPIOB, GPIO_PIN_11);
-      	bool addr_Slave_5 = HAL_GPIO_ReadPin (GPIOB, GPIO_PIN_10);
-      	bool addr_Slave_6 = HAL_GPIO_ReadPin (GPIOD, GPIO_PIN_11);
-      	bool addr_Slave_7 = HAL_GPIO_ReadPin (GPIOD, GPIO_PIN_10);
-
-      	uint8_t PMC_addr_temp = 0;
-      	PMC_addr_temp |= (!addr_Slave_0)  << 0;
-      	PMC_addr_temp |= (!addr_Slave_1)  << 1;
-      	PMC_addr_temp |= (!addr_Slave_2) << 2;
-      	PMC_addr_temp |= (!addr_Slave_3) << 3;
-      	PMC_addr_temp |= (!addr_Slave_4)  << 4;
-      	PMC_addr_temp |= (!addr_Slave_5)  << 5;
-      	PMC_addr_temp |= (!addr_Slave_6)  << 6;
-      	PMC_addr_temp |= (!addr_Slave_7)  << 7;
+      	/* Address DIP is active-low: PB15 is bit 0 through PB12 as bit 3.
+      	 * The network address range starts at 0x90; 0x9F is reserved. */
+      	uint8_t PMC_addr_bits = 0U;
+      	PMC_addr_bits |= (HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_15) == GPIO_PIN_RESET) ? (1U << 0) : 0U;
+      	PMC_addr_bits |= (HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_14) == GPIO_PIN_RESET) ? (1U << 1) : 0U;
+      	PMC_addr_bits |= (HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_13) == GPIO_PIN_RESET) ? (1U << 2) : 0U;
+      	PMC_addr_bits |= (HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_12) == GPIO_PIN_RESET) ? (1U << 3) : 0U;
+      	uint8_t PMC_addr_temp = (uint8_t)(PMC_ADDRESS_FIRST | PMC_addr_bits);
 
           if ((PMC_addr_temp >= PMC_ADDRESS_FIRST) &&
               (PMC_addr_temp <= PMC_ADDRESS_LAST))
@@ -308,24 +298,16 @@ int main(void)
               My_addr_Can2 = 0U;
           }
 
-      	//uint8_t STATION_ADDRESS = 0;
-      	bool num_grupps_0 = HAL_GPIO_ReadPin (GPIOE, GPIO_PIN_8);
-      	bool num_grupps_1 = HAL_GPIO_ReadPin (GPIOE, GPIO_PIN_9);
-      	bool num_grupps_2 = HAL_GPIO_ReadPin (GPIOE, GPIO_PIN_10);
-      	bool num_grupps_3 = HAL_GPIO_ReadPin (GPIOE, GPIO_PIN_11);
-      	bool num_grupps_4 = HAL_GPIO_ReadPin (GPIOC, GPIO_PIN_8);
-      	bool num_grupps_5 = HAL_GPIO_ReadPin (GPIOA, GPIO_PIN_3);
-      	bool num_grupps_6 = HAL_GPIO_ReadPin (GPIOD, GPIO_PIN_9);
-      	bool num_grupps_7 = HAL_GPIO_ReadPin (GPIOD, GPIO_PIN_8);
-
-      	NUMBER_GRUPPS_temp |= (!num_grupps_0)  << 0;
-      	NUMBER_GRUPPS_temp |= (!num_grupps_1)  << 1;
-      	NUMBER_GRUPPS_temp |= (!num_grupps_2) << 2;
-      	NUMBER_GRUPPS_temp |= (!num_grupps_3) << 3;
-      	NUMBER_GRUPPS_temp |= (!num_grupps_4)  << 4;
-      	NUMBER_GRUPPS_temp |= (!num_grupps_5)  << 5;
-      	NUMBER_GRUPPS_temp |= (!num_grupps_6)  << 6;
-      	NUMBER_GRUPPS_temp |= (!num_grupps_7)  << 7;
+      	/* Group-count DIP: PA9..PA12 map to bits 0..3, active-low.
+      	 * Read it for the upcoming configurable implementation, but keep the
+      	 * active firmware configuration fixed at four groups for now. */
+      	const uint8_t groupCountDip =
+      	    (uint8_t)((HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_9) == GPIO_PIN_RESET ? (1U << 0) : 0U) |
+      	              (HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_10) == GPIO_PIN_RESET ? (1U << 1) : 0U) |
+      	              (HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_11) == GPIO_PIN_RESET ? (1U << 2) : 0U) |
+      	              (HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_12) == GPIO_PIN_RESET ? (1U << 3) : 0U));
+      	(void)groupCountDip;
+      	NUMBER_GRUPPS_temp = 4U;
 
 
   	if((My_addr_Can2 >= PMC_ADDRESS_FIRST)&&(My_addr_Can2 <= PMC_ADDRESS_LAST)&&(Time_After_Reset > 0))
@@ -898,6 +880,12 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : PA9 PA10 PA11 PA12 (power-group count DIP) */
+  GPIO_InitStruct.Pin = GPIO_PIN_9|GPIO_PIN_10|GPIO_PIN_11|GPIO_PIN_12;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
   /*Configure GPIO pin : PA3 */
