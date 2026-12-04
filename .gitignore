@@ -1,7 +1,6 @@
-/Debug/
+﻿/Debug/
 /Release/
 /Tests/build/
 *.launch
-
-# Local IDE state/.settings/stm32cubeide.project.prefs
-Core/Src/*.bak
+.settings/
+Core/Src/*.bak
